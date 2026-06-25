@@ -1,0 +1,59 @@
+# Copy to .github/workflows/deploy.yml in each template.
+# Replace gcp-nexus, aanundgit, {{GCP_*}} via shop CLI.
+
+name: Deploy
+
+permissions:
+  contents: read
+  id-token: write
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to deploy
+        required: true
+        default: dev
+        type: choice
+        options:
+          - dev
+          - prod
+
+jobs:
+  deploy-dev:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.environment == 'dev')
+    uses: aanundgit/goldenpath/.github/workflows/deploy.yml@v0.3.3
+    with:
+      service_name: gcp-nexus
+      environment: dev
+      gcp_project: gp-wizard
+      gcp_region: us-central1
+      artifact_registry_repo: shop-services
+      goldenpath_org: aanundgit
+      goldenpath_version: v0.3.3
+      app_runtime: node
+      health_check_path: /api/health
+    secrets:
+      GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER }}
+      GCP_WIF_SERVICE_ACCOUNT: ${{ secrets.GCP_WIF_SERVICE_ACCOUNT }}
+      GOLDENPATH_MODULE_TOKEN: ${{ secrets.GOLDENPATH_MODULE_TOKEN }}
+
+  deploy-prod:
+    if: github.event_name == 'workflow_dispatch' && inputs.environment == 'prod'
+    uses: aanundgit/goldenpath/.github/workflows/deploy.yml@v0.3.3
+    with:
+      service_name: gcp-nexus
+      environment: prod
+      gcp_project: gp-wizard
+      gcp_region: us-central1
+      artifact_registry_repo: shop-services
+      goldenpath_org: aanundgit
+      goldenpath_version: v0.3.3
+      app_runtime: node
+      health_check_path: /api/health
+    secrets:
+      GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER_PROD }}
+      GCP_WIF_SERVICE_ACCOUNT: ${{ secrets.GCP_WIF_SERVICE_ACCOUNT_PROD }}
+      GOLDENPATH_MODULE_TOKEN: ${{ secrets.GOLDENPATH_MODULE_TOKEN }}
